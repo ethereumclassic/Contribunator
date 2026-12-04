@@ -10,11 +10,18 @@ import type { AuthType } from "@/types";
 
 export const SESSION_COOKIE = "c11r_upload";
 export const SESSION_HOURS = 12;
+// A session can be renewed with its own cookie, but only up to this long
+// after the check it was issued for: then that check is due again.
+export const SESSION_MAX_HOURS = 12;
+
+const HOUR = 3600 * 1000;
 
 export type UploadSession = {
   /** random id, uploads are stored under uploads/<sid>/ */
   sid: string;
   auth: AuthType;
+  /** when the authorization was checked, ms since epoch */
+  iat: number;
   /** expiry, ms since epoch */
   exp: number;
 };
@@ -34,15 +41,20 @@ function sign(payload: string) {
 export function createSession(
   auth: AuthType,
   // keep the id of a still valid session, so its uploads can be resumed
-  sid?: string
+  previous?: UploadSession,
+  // the previous session itself was the authorization: it keeps its age
+  renewal = false
 ): {
   session: UploadSession;
   cookie: string;
 } {
+  const now = Date.now();
+  const iat = renewal && previous ? previous.iat : now;
   const session = {
-    sid: sid || randomBytes(12).toString("base64url"),
+    sid: previous?.sid || randomBytes(12).toString("base64url"),
     auth,
-    exp: Date.now() + SESSION_HOURS * 3600 * 1000,
+    iat,
+    exp: Math.min(now + SESSION_HOURS * HOUR, iat + SESSION_MAX_HOURS * HOUR),
   };
   const payload = Buffer.from(JSON.stringify(session)).toString("base64url");
   return { session, cookie: `${payload}.${sign(payload)}` };
@@ -61,19 +73,25 @@ export function readSession(req: NextRequest): UploadSession | undefined {
     const session = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
     ) as UploadSession;
-    if (!session.sid || session.exp < Date.now()) return;
+    const now = Date.now();
+    if (!session.sid || !(session.exp >= now)) return;
+    // sessions from before `iat` existed have no known age
+    if (typeof session.iat !== "number") return;
+    if (!(session.iat + SESSION_MAX_HOURS * HOUR >= now)) return;
     return session;
   } catch {
     return;
   }
 }
 
-export function sessionCookieOptions() {
+export function sessionCookieOptions(session?: UploadSession) {
   return {
     httpOnly: true,
     sameSite: "strict" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/api",
-    maxAge: SESSION_HOURS * 3600,
+    maxAge: session
+      ? Math.max(0, Math.ceil((session.exp - Date.now()) / 1000))
+      : SESSION_HOURS * 3600,
   };
 }

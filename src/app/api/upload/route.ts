@@ -16,6 +16,7 @@ import {
 } from "@/lib/server/uploadSession";
 import { mediaRules } from "@/lib/media/rules";
 import {
+  CAPTCHA_FROM_SESSION,
   EXTENSIONS,
   contentTypeOfName,
   formatBytes,
@@ -55,6 +56,7 @@ function apiKeySession(
   return {
     sid: `api-${slugify(user, false)}`,
     auth: "api",
+    iat: Date.now(),
     exp: Date.now() + TOKEN_MINUTES * 60 * 1000,
   };
 }
@@ -77,11 +79,13 @@ export async function POST(req: NextRequest) {
       const authorized = await authorize({ req, body, config });
       const { session, cookie } = createSession(
         authorized.type,
-        readSession(req)?.sid
+        readSession(req),
+        // no captcha was solved for this one
+        body.captcha === CAPTCHA_FROM_SESSION
       );
       log.info("upload session", { auth: authorized.type, sid: session.sid });
       const res = NextResponse.json({ expires: session.exp });
-      res.cookies.set(SESSION_COOKIE, cookie, sessionCookieOptions());
+      res.cookies.set(SESSION_COOKIE, cookie, sessionCookieOptions(session));
       return res;
     }
 
