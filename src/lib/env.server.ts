@@ -1,4 +1,4 @@
-import { object, string } from "yup";
+import { mixed, object, string } from "yup";
 
 import type { Config, Repo } from "@/types";
 
@@ -25,8 +25,8 @@ const auth = {
     key: process.env.NEXT_PUBLIC_HCAPTCHA_SITEKEY as string,
     secret: process.env.HCAPTCHA_SECRET as string,
   },
-  api: ((): { keys: Record<string, string> | null } => {
-    // transform the env variables to a k/v object
+  api: ((): { keys: Map<string, string> | null } => {
+    // transform the env variables to a map of key => name
     if (process.env.API_KEYS) {
       const pattern = new RegExp(
         /^([a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+)(\|[a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+)*$/
@@ -36,10 +36,11 @@ const auth = {
           `Invalid API_KEYS env var. It must match the pattern API_KEYS=key1:abc123|key2:def456|key3:ghi789`
         );
       }
-      const keys = process.env.API_KEYS.split("|").reduce((o, item) => {
+      const keys = new Map<string, string>();
+      process.env.API_KEYS.split("|").forEach((item) => {
         const [name, value] = item.split(":");
-        return { ...o, [value]: name };
-      }, {});
+        keys.set(value, name);
+      });
       return { keys };
     }
     return { keys: null };
@@ -65,7 +66,7 @@ const authSchema = {
     ),
   }),
   api: object({
-    keys: object().required("API_KEYS is required when using API Auth"),
+    keys: mixed().required("API_KEYS is required when using API Auth"),
   }),
   anon: object(),
 };

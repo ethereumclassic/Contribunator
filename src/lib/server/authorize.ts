@@ -6,6 +6,7 @@ import { Authorized, Body, ConfigWithContribution } from "@/types";
 import { auth } from "@/lib/env.server";
 import log from "@/lib/log";
 import { CAPTCHA_FROM_SESSION } from "@/lib/media/media";
+import { apiKeyUser } from "./apiKey";
 import { readSession } from "./uploadSession";
 
 type AuthFunction = ({
@@ -56,7 +57,7 @@ const authMethods: Record<string, AuthFunction> = {
   },
   api: async function ({ req }) {
     const apiKey = req.headers.get("x-api-key");
-    const user = apiKey && auth.api.keys?.[apiKey];
+    const user = apiKeyUser(apiKey);
     if (user) {
       log.info("authorized API key", { user });
       return {

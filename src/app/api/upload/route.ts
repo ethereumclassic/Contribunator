@@ -5,7 +5,7 @@ import { issueSignedToken, presignUrl } from "@vercel/blob";
 import getConfig from "@/lib/config";
 import log from "@/lib/log";
 import authorize from "@/lib/server/authorize";
-import { auth } from "@/lib/env.server";
+import { apiKeyUser } from "@/lib/server/apiKey";
 import { blobPublicBase, blobToken, UPLOAD_PREFIX } from "@/lib/server/blob";
 import {
   createSession,
@@ -50,8 +50,7 @@ function apiKeySession(
   req: NextRequest,
   authorization: string[]
 ): UploadSession | undefined {
-  const key = req.headers.get("x-api-key");
-  const user = key && auth.api.keys?.[key];
+  const user = apiKeyUser(req.headers.get("x-api-key"));
   if (!user || !authorization.includes("api")) return;
   return {
     sid: `api-${slugify(user, false)}`,
