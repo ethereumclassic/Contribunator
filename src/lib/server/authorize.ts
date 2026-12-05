@@ -3,10 +3,11 @@ import { getToken } from "next-auth/jwt";
 import { GithubProfile } from "next-auth/providers/github";
 
 import { Authorized, Body, ConfigWithContribution } from "@/types";
-import { auth } from "@/lib/env.server";
 import log from "@/lib/log";
 import { CAPTCHA_FROM_SESSION } from "@/lib/media/media";
+import { apiKeyUser } from "./apiKey";
 import { readSession } from "./uploadSession";
+import verifyCaptcha from "./verifyCaptcha";
 
 type AuthFunction = ({
   req,
@@ -38,25 +39,18 @@ const authMethods: Record<string, AuthFunction> = {
       log.warn("captcha session expired");
       return;
     }
-    if (body.captcha) {
-      const url = `https://hcaptcha.com/siteverify?secret=${auth.captcha.secret}&response=${body.captcha}`;
-      const response = await fetch(url, {
-        method: "POST",
-      });
-      const data = await response.json();
-      if (data.success) {
-        log.info("authorized captcha");
-        return {
-          type: "captcha",
-        };
-      } else {
-        log.warn("captcha failed");
-      }
+    // the body is not validated yet, the captcha could be anything
+    if (await verifyCaptcha(body.captcha)) {
+      log.info("authorized captcha");
+      return {
+        type: "captcha",
+      };
     }
+    log.warn("captcha failed");
   },
   api: async function ({ req }) {
     const apiKey = req.headers.get("x-api-key");
-    const user = apiKey && auth.api.keys?.[apiKey];
+    const user = apiKeyUser(apiKey);
     if (user) {
       log.info("authorized API key", { user });
       return {

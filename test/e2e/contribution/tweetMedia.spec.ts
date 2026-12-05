@@ -460,6 +460,11 @@ base.describe("API uploads", () => {
     expect((await none.json()).error).toBe("Upload session expired");
     const wrong = await presign(request, { "x-api-key": "nope" });
     expect((await wrong.json()).error).toBe("Invalid API key");
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      const inherited = await presign(request, { "x-api-key": key });
+      expect(inherited.status()).toBe(401);
+      expect((await inherited.json()).error).toBe("Invalid API key");
+    }
     expect(
       (await (await presign(request, KEY, { name: "a.png" })).json()).error
     ).toBe("Unsupported file type image/png");

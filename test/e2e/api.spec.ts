@@ -195,3 +195,12 @@ test("rejects bad API key usage", async ({ request }) => {
   const json = await res.json();
   expect(json).toEqual({ error: "Unauthorized" });
 });
+
+test("rejects unknown API keys", async ({ request }) => {
+  const data = { ...baseReq, authorization: "api" };
+  for (const key of ["blahblahblah", "constructor", "toString", "__proto__"]) {
+    const headers = { "x-api-key": key };
+    const res = await request.post("/api/contribute", { data, headers });
+    expect(await res.json()).toEqual({ error: "Unauthorized" });
+  }
+});

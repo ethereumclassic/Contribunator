@@ -5,7 +5,7 @@ import { issueSignedToken, presignUrl } from "@vercel/blob";
 import getConfig from "@/lib/config";
 import log from "@/lib/log";
 import authorize from "@/lib/server/authorize";
-import { auth } from "@/lib/env.server";
+import { apiKeyUser } from "@/lib/server/apiKey";
 import { blobPublicBase, blobToken, UPLOAD_PREFIX } from "@/lib/server/blob";
 import {
   createSession,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/server/uploadSession";
 import { mediaRules } from "@/lib/media/rules";
 import {
+  CAPTCHA_FROM_SESSION,
   EXTENSIONS,
   contentTypeOfName,
   formatBytes,
@@ -50,12 +51,12 @@ function apiKeySession(
   req: NextRequest,
   authorization: string[]
 ): UploadSession | undefined {
-  const key = req.headers.get("x-api-key");
-  const user = key && auth.api.keys?.[key];
+  const user = apiKeyUser(req.headers.get("x-api-key"));
   if (!user || !authorization.includes("api")) return;
   return {
     sid: `api-${slugify(user, false)}`,
     auth: "api",
+    iat: Date.now(),
     exp: Date.now() + TOKEN_MINUTES * 60 * 1000,
   };
 }
@@ -78,11 +79,13 @@ export async function POST(req: NextRequest) {
       const authorized = await authorize({ req, body, config });
       const { session, cookie } = createSession(
         authorized.type,
-        readSession(req)?.sid
+        readSession(req),
+        // no captcha was solved for this one
+        body.captcha === CAPTCHA_FROM_SESSION
       );
       log.info("upload session", { auth: authorized.type, sid: session.sid });
       const res = NextResponse.json({ expires: session.exp });
-      res.cookies.set(SESSION_COOKIE, cookie, sessionCookieOptions());
+      res.cookies.set(SESSION_COOKIE, cookie, sessionCookieOptions(session));
       return res;
     }
 
