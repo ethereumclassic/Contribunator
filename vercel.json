@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "etc-prod": true
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/publish-scheduled",
