@@ -16,7 +16,6 @@ import getConfig from "@/lib/config";
 
 import SubmitButton from "./common/submitButton";
 import Submitted from "./common/submitted";
-import CommonOptions from "./common/commonOptions";
 import AuthWidgets from "./common/authWidgets";
 import DraftKeeper from "./common/draftKeeper";
 import FormFields from "./fields/formFields";
@@ -104,7 +103,6 @@ function Form({
                       </span>
                     </div>
                   )}
-                  <CommonOptions {...{ formik, config }} />
                 </>
               )}
             </form>

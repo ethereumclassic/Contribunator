@@ -35,9 +35,7 @@ export default async function transformPullRquest({
   const prData = { ...common, ...decorated, fetched, files, timestamp };
   // generate metadata
   const prMetadata = contribution.prMetadata(prData);
-  // override metadata if custom values set
-  const title = common.meta.customTitle || prMetadata.title;
-  const message = common.meta.customMessage || prMetadata.message;
+  const { title, message } = prMetadata;
   const branch = slugify(`${timestamp} ${title}`);
   const meta = { title, message, branch };
   // pass all available data for user to play with

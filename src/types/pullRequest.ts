@@ -30,8 +30,6 @@ export type Meta = {
   authorization: AuthType;
   repo: string;
   contribution: string;
-  customTitle?: string;
-  customMessage?: string;
   captcha?: string;
 };
 
