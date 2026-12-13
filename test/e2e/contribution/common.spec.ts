@@ -19,33 +19,11 @@ test("basic submit", async ({ f }) => {
   expect(await f.submit()).toEqual(baseExpected);
 });
 
-test("custom message and title", async ({ page, f }) => {
+test("has no custom pull request title or message", async ({ page, f }) => {
   await f.setText("Text", "Text Body");
-  await page.getByText("Advanced Options").locator("..").click();
-  await f.setText("Custom Pull Request Title", "My Custom Title");
-  await f.setText("Custom Pull Request Message", "My Custom Message");
-  expect(await f.submit()).toMatchObject({
-    req: {
-      customMessage: "My Custom Message",
-      customTitle: "My Custom Title",
-      text: "Text Body",
-    },
-    res: {
-      commit: {
-        branch: "c11r/timestamp-my-custom-title",
-        changes: [
-          {
-            message: "My Custom Title",
-          },
-        ],
-      },
-      pr: {
-        body: `My Custom Message${f.FOOTER}`,
-        head: "c11r/timestamp-my-custom-title",
-        title: "My Custom Title",
-      },
-    },
-  });
+  await expect(page.getByText("Advanced Options")).toHaveCount(0);
+  await expect(page.getByText("Custom Pull Request Title")).toHaveCount(0);
+  await expect(page.getByText("Custom Pull Request Message")).toHaveCount(0);
 });
 
 const overridesTest = formTest({

@@ -11,6 +11,8 @@ import { idb } from "@/lib/upload/idb";
 const SAVE_DELAY_MS = 500;
 // never stored: auth state, and anything mid-upload / mid-crop
 const SKIP = ["captcha", "authorization", "repo", "contribution"];
+// fields the form no longer has
+const REMOVED = ["customTitle", "customMessage"];
 
 type Draft = { values: Record<string, unknown>; saved: number };
 
@@ -38,8 +40,14 @@ export default function DraftKeeper({ submitted }: { submitted: boolean }) {
   useEffect(() => {
     idb.get<Draft>("drafts", key).then((draft) => {
       loaded.current = true;
-      if (!draft || !Object.keys(draft.values).length) return;
-      formik.setValues({ ...formik.values, ...draft.values }, true);
+      if (!draft) return;
+      // drafts from before the custom pull request title and message were
+      // removed can still hold them, and the server now refuses both
+      const values = Object.fromEntries(
+        Object.entries(draft.values).filter(([k]) => !REMOVED.includes(k))
+      );
+      if (!Object.keys(values).length) return;
+      formik.setValues({ ...formik.values, ...values }, true);
       setRestored(draft.saved);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

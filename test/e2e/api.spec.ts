@@ -4,7 +4,6 @@ import {
   ApiFixture,
   baseReq,
   baseRes,
-  prPostfix,
 } from "@/../test/fixtures/api.fixture";
 
 const test = base.extend<{ a: ApiFixture }>({
@@ -32,30 +31,15 @@ test("allows valid params", async ({ a }) => {
   });
 });
 
-test("allows custom PR options", async ({ a }) => {
-  expect(
-    await a.post({
-      ...baseReq,
-      customMessage: "test message",
-      customTitle: "test title",
-    })
-  ).toMatchObject({
-    test: {
-      commit: {
-        branch: "c11r/timestamp-test-title",
-        changes: [
-          {
-            message: "test title",
-          },
-        ],
-      },
-      pr: {
-        body: `test message${prPostfix}`,
-        head: "c11r/timestamp-test-title",
-        title: "test title",
-      },
-    },
-  });
+test("rejects custom PR options", async ({ a }) => {
+  for (const custom of [
+    { customMessage: "test message" },
+    { customTitle: "test title" },
+  ]) {
+    expect(await a.post({ ...baseReq, ...custom })).toEqual({
+      error: "Unexpected field in request body",
+    });
+  }
 });
 
 test("disallows fields outside of schema", async ({ a }) => {
@@ -119,12 +103,6 @@ test("disallows fields outside of schema", async ({ a }) => {
   ).toEqual({
     error: "Test Collection has an empty item",
   });
-});
-
-test("rejects long titles", async ({ a }) => {
-  expect(
-    await a.post({ ...baseReq, customTitle: new Array(101).fill("a").join("") })
-  ).toEqual({ error: "Title is too long" });
 });
 
 test("rejects invalid auth", async ({ a }) => {

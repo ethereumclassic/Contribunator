@@ -232,8 +232,6 @@ export default function generateSchema(
     // contribution specific schema
     ...buildSchema(contribution.form.fields),
     // common schema
-    customTitle: string().max(100, "Title is too long"),
-    customMessage: string(),
     repo: string().oneOf([repo.name]).required(),
     contribution: string().oneOf([contribution.name]).required(),
     authorization: string()
